@@ -225,7 +225,7 @@ static uint64_t FacetPointerForAccess(uint64_t raw) {
     // Only re-apply the kalloc type tag on hardware that actually validates it.
     // Without hardware MTE the tag is non-canonical address noise that trips
     // access_ok() on the socket carrier's copyin path, so keep the address clean.
-    uint64_t tag = FacetHasHardwareMTE() ? (raw & kTagMask) : 0;
+    uint64_t tag = (FacetHasHardwareMTE() && !FacetUsesClassicVA()) ? (raw & kTagMask) : 0; /* 39-bit classic VA: bits 59:56 are PAC, not an MTE tag */
     uint64_t simple = (canonical & ~kTagMask) | tag;
     if (FacetIsKernelPointer(simple)) return simple;
 

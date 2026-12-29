@@ -484,7 +484,7 @@ static double kstack_park(int n)
  * into the pageout scan, since iOS already keeps little memory free.
  * squeeze_hold() runs every groom tick and keeps the hold at that edge. */
 #define SQ_CHUNK (16u << 20)
-#define SQ_APP_MARGIN (384ull << 20)
+#define SQ_APP_MARGIN (1280ull << 20) /* 16PM 8GB: 384MB margin jetsam-kills the app in squeeze */
 static void **sq;
 static volatile int sq_n;
 static int sq_cap;
@@ -543,6 +543,10 @@ static size_t squeeze(void)
 			break;
 		sq_fill(p, x ^ (uint64_t)sq_n << 32);
 		sq[sq_n++] = p;
+		if ((sq_n & 63) == 0)
+			printf("[*] squeeze: %zu MB held, %zu MB headroom\n",
+			       (size_t)sq_n * (SQ_CHUNK >> 20),
+			       os_proc_available_memory() >> 20);
 	}
 	sustain_stop = 0;
 	sustain_live = !pthread_create(&sustain_tid, NULL, sustain_thread, NULL);
